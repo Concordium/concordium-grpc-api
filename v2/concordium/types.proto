@@ -667,6 +667,8 @@ message LockInfoRequest {
 // Information about a PLT lock.
 message LockInfo {
   // CBOR-encoded lock information.
+  //
+  // CBOR schema: protocol-level-tokens.cddl/lock-info
   plt.Cbor lock_info = 1;
 }
 
@@ -683,6 +685,8 @@ message LockConfiguration {
   // Identifier of the lock.
   plt.LockId lock_id = 1;
   // CBOR-encoded configuration.
+  //
+  // CBOR schema: protocol-level-tokens.cddl/lock-config
   plt.Cbor lock_config = 2;
 }
 

@@ -23,7 +23,9 @@ option csharp_namespace = "Concordium.Grpc.V2.Plt";
 
 import "v2/concordium/kernel.proto";
 
-// A CBOR encoded bytestring
+// A CBOR-encoded byte string. The enclosing field determines the payload format.
+//
+// CBOR schema: protocol-level-tokens.cddl
 message Cbor {
   // A CBOR encoded byte string.
   bytes value = 1;
@@ -70,6 +72,8 @@ message TokenState {
   // The total available token supply.
   TokenAmount total_supply = 4;
   // Token module specific state, such as token name, feature flags, meta data.
+  //
+  // CBOR schema: protocol-level-tokens.cddl/token-module-state
   Cbor module_state = 5;
 }
 
@@ -80,6 +84,8 @@ message TokenAccountState {
   reserved 2, 3;
   // Token module specific account state, such as whether the account is on
   // the allow or deny list.
+  //
+  // CBOR schema: protocol-level-tokens.cddl/token-module-account-state
   optional Cbor module_state = 4;
 }
 
@@ -88,7 +94,9 @@ message TokenAccountState {
 message TokenModuleEvent {
   // The type of the event.
   string type = 1;
-  // The CBOR encoded event details.
+  // The CBOR encoded event details. The `type` field selects the payload format.
+  //
+  // CBOR schema: protocol-level-tokens.cddl/token-module-event-details
   Cbor details = 2;
 }
 
@@ -189,6 +197,8 @@ message LockCreateEvent {
   // The Lock ID of the newly-created lock.
   LockId lock_id = 1;
   // The CBOR-encoded configuration of the lock.
+  //
+  // CBOR schema: protocol-level-tokens.cddl/lock-config
   Cbor lock_config = 2;
 }
 
@@ -230,7 +240,9 @@ message TokenModuleRejectReason {
   TokenId token_id = 1;
   // The type of the reject reason.
   string type = 2;
-  // (Optional) CBOR-encoded details.
+  // (Optional) CBOR-encoded details. The `type` field selects the payload format.
+  //
+  // CBOR schema: protocol-level-tokens.cddl/token-module-reject-details
   optional Cbor details = 3;
 }
 
@@ -246,6 +258,8 @@ message CreatePLT {
   // This can be at most 255.
   uint32 decimals = 4;
   // The initialization parameters of the token, encoded in CBOR.
+  //
+  // CBOR schema: protocol-level-tokens.cddl/token-initialization-parameters
   Cbor initialization_parameters = 5;
 }
 
@@ -262,6 +276,8 @@ message TokenCreationDetails {
 message TokenAuthorizations {
   // The canonical token identifier.
   TokenId token_id = 1;
-  // The CBOR encoded authorizations for the token represented by the `token_id`. 
+  // The CBOR encoded authorizations for the token represented by the `token_id`.
+  //
+  // CBOR schema: protocol-level-tokens.cddl/token-authorizations
   Cbor details = 2;
 }
