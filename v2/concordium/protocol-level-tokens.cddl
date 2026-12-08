@@ -1,8 +1,4 @@
-; Specification of CCDL related to protocol-level tokens.
-;
-; When changing it, please check the syntax first using
-;   cargo install cddl
-;   cddl compile-cddl --cddl cis-7.cddl
+; CDDL schema for protocol-level token CBOR payloads.
 
 ; Common Types
 
