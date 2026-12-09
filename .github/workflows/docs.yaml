@@ -31,6 +31,13 @@ jobs:
           v2/concordium/service.proto \
           v2/concordium/health.proto
 
+      - name: Generate CDDL docs and link protobuf fields
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cddl-docs"
+          "$RUNNER_TEMP/cddl-docs/bin/python" -m pip install Pygments==2.19.2
+          "$RUNNER_TEMP/cddl-docs/bin/python" .github/scripts/cddl_docs.py \
+            v2/concordium/protocol-level-tokens.cddl docs
+
       - name: Deploy
         uses: JamesIves/github-pages-deploy-action@v4.3.0
         with:

@@ -1,8 +1,4 @@
-; Specification of CCDL related to protocol-level tokens.
-;
-; When changing it, please check the syntax first using
-;   cargo install cddl
-;   cddl compile-cddl --cddl cis-7.cddl
+; CDDL schema for protocol-level token CBOR payloads.
 
 ; Common Types
 
@@ -535,6 +531,17 @@ lock-cancel-body = (
 
 ; Events
 
+; The enclosing protobuf event's type selects the details variant.
+token-module-event-details = token-add-allow-list-event
+    / token-remove-allow-list-event
+    / token-add-deny-list-event
+    / token-remove-deny-list-event
+    / token-pause-event
+    / token-unpause-event
+    / token-update-metadata-event
+    / token-assign-admin-roles-event
+    / token-revoke-admin-roles-event
+
 ; The details of a token "addAllowList" event.
 ; Indicates that the account was added to the allow list.
 token-add-allow-list-event = { token-list-update-body }
@@ -573,6 +580,14 @@ token-revoke-admin-roles-event = { token-update-admin-roles-body }
 
 
 ; Reject Reasons
+
+; The enclosing protobuf reject reason's type selects the details variant, if present.
+token-module-reject-details = reject-details-address-not-found
+    / reject-details-token-balance-insufficient
+    / reject-details-deserialization-failure
+    / reject-details-unsupported-operation
+    / reject-details-operation-not-permitted
+    / reject-details-mint-would-overflow
 
 ; "addressNotFound": an account address was not valid.
 reject-details-address-not-found = {
