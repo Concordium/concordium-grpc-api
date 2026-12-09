@@ -656,6 +656,40 @@ message TokenInfoRequest {
   plt.TokenId token_id = 2;
 }
 
+// Request for information about a PLT lock.
+message LockInfoRequest {
+  // Block in which to query the lock information.
+  BlockHashInput block_hash = 1;
+  // Identifier or the lock to query.
+  plt.LockId lock_id = 2;
+}
+
+// Information about a PLT lock.
+message LockInfo {
+  // CBOR-encoded lock information.
+  //
+  // CBOR schema: protocol-level-tokens.cddl/lock-info
+  plt.Cbor lock_info = 1;
+}
+
+// Request for locks whose grants include an account at a selected block.
+message GetLocksByGrantAccountRequest {
+  // Block in whose state to resolve the account and query locks.
+  BlockHashInput block_hash = 1;
+  // Account whose membership in the lock's grants is queried.
+  AccountIdentifierInput account_identifier = 2;
+}
+
+// A lock's identifier and complete configuration.
+message LockConfiguration {
+  // Identifier of the lock.
+  plt.LockId lock_id = 1;
+  // CBOR-encoded configuration.
+  //
+  // CBOR schema: protocol-level-tokens.cddl/lock-config
+  plt.Cbor lock_config = 2;
+}
+
 // Information about a finalized block that is part of the streaming response.
 message FinalizedBlockInfo {
   // Hash of the block.
@@ -883,6 +917,16 @@ message RejectReason {
     repeated CredentialRegistrationId ids = 1;
   }
 
+  message LockOperationNotAuthorized {
+    plt.LockId lock_id = 1;
+    AccountAddress account = 2;
+  }
+
+  message LockTokenNotPermitted {
+    plt.LockId lock_id = 1;
+    plt.TokenId token_id = 2;
+  }
+
   // This field might be extended in future versions of the API.
   oneof reason {
     // Raised while validating a Wasm module that is not well formed.
@@ -1018,6 +1062,25 @@ message RejectReason {
     // The token update transaction failed.
     // Introduced in protocol version 9.
     plt.TokenModuleRejectReason token_update_transaction_failed = 56;
+    // The provided Lock ID does not match a lock that currently exists.
+    // Introduced in protocol version 11.
+    plt.LockId non_existent_lock_id = 57;
+    // The operation could not be compleded because the lock is expired.
+    plt.LockId lock_expired = 58;
+    // The account is not authorized to fund the lock.
+    LockOperationNotAuthorized lock_fund_not_authorized = 59;
+    // The account is not authorized to send funds controlled by the lock.
+    LockOperationNotAuthorized lock_send_not_authorized = 60;
+    // The account is not authorized to release funds controlled by the lock.
+    LockOperationNotAuthorized lock_release_not_authorized = 61;
+    // The account is not authorized to cancel the lock.
+    LockOperationNotAuthorized lock_cancel_not_authorized = 62;
+    // The lock does not allow funding with the particular token.
+    LockTokenNotPermitted lock_token_not_permitted = 63;
+    // The recipient is not permitted to receive funds controlled by the lock.
+    LockOperationNotAuthorized lock_recipient_not_permitted = 64;
+    // The requested expiry exceeds the maximum permitted lock duration.
+    plt.LockId lock_duration_too_long = 65;
   }
 }
 
@@ -1715,6 +1778,9 @@ message AuthorizationsV1 {
   // Access structure for creating a protocol level token.
   // This is present from protocol version 9.
   optional AccessStructure create_plt = 4;
+  // Access structure for updating token and lock-related chain parameters.
+  // This is present from protocol version 11.
+  optional AccessStructure token_parameters = 5;
 }
 
 // Description either of an anonymity revoker or identity provider.
@@ -2034,6 +2100,8 @@ message UpdatePayload {
     ValidatorScoreParameters validator_score_parameters_update = 23;
     // Create a new protocol-level token.
     plt.CreatePLT create_plt_update = 24;
+    // The maximum relative duration for protocol-level token locks was updated.
+    Duration max_lock_duration_update = 25;
   }
 }
 
@@ -2149,6 +2217,7 @@ enum UpdateType {
     UPDATE_FINALIZATION_COMMITTEE_PARAMETERS = 19;
     UPDATE_VALIDATOR_SCORE_PARAMETERS = 20;
     UPDATE_CREATE_PLT = 21;
+    UPDATE_MAX_LOCK_DURATION = 22;
 }
 
 // The type of transaction.
@@ -2877,6 +2946,10 @@ message BlockSpecialEvent {
     // The protocol primes validators for suspension due to inactivity.
     // The event can occur starting from protocol version 8.
     ValidatorPrimedForSuspension validator_primed_for_suspension = 10;
+    // A balance unlocked by automatic cancellation of an expired lock, starting in protocol version 11.
+    plt.UnlockAmountEvent unlock_amount = 11;
+    // A lock destroyed by automatic cancellation after expiry, starting in protocol version 11.
+    plt.LockDestroyEvent lock_destroyed = 12;
   }
 }
 
@@ -2938,6 +3011,8 @@ message PendingUpdate {
     FinalizationCommitteeParameters finalization_committee_parameters = 25;
     // Updates to the validator score parameters for chain parameters version 3.
     ValidatorScoreParameters validator_score_parameters = 26;
+    // Updates to the maximum relative duration for protocol-level token locks.
+    Duration max_lock_duration = 27;
   }
 }
 
@@ -2987,6 +3062,8 @@ message NextUpdateSequenceNumbers {
   SequenceNumber validator_score_parameters = 21;
   // Updates to the protocol level tokens. Introduced in protocol version 9.
   SequenceNumber protocol_level_tokens = 22;
+  // Updates to the maximum relative duration for protocol-level token locks.
+  SequenceNumber max_lock_duration = 23;
 }
 
 // A request to send a new block item to the chain.
@@ -3585,6 +3662,8 @@ message ChainParametersV3 {
   FinalizationCommitteeParameters finalization_committee_parameters = 15;
   // Validator score parameters
   ValidatorScoreParameters validator_score_parameters = 16;
+  // Maximum relative duration for protocol-level token locks.
+  optional Duration max_lock_duration = 17;
 }
 
 // Chain parameters.
@@ -4394,4 +4473,12 @@ message ConsensusDetailedStatus {
 message AccountPending {
     AccountIndex account_index = 1;
     Timestamp first_timestamp = 2;
+}
+
+// The input for a token authorizations request.
+message TokenAuthorizationsRequest {
+  // Block in which to query the token information.
+  BlockHashInput block_hash = 1;
+  // Specification of the token identifier.
+  plt.TokenId token_id = 2;
 }

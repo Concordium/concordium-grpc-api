@@ -24,6 +24,15 @@ The two health services exist to expose a different API. The first health servic
 The rendered documentation for the V2 API is available at
 http://developer.concordium.software/concordium-grpc-api/
 
+**Checking the Protocol-Level Token CDDL**
+
+After editing [the CDDL schema](./v2/concordium/protocol-level-tokens.cddl), check its syntax from the repository root:
+
+```sh
+cargo install cddl
+cddl compile-cddl --cddl v2/concordium/protocol-level-tokens.cddl
+```
+
 **Generated Code & Compilation Requirements**
 
 To generate the gRPC and Protobuf stubs, you need to use protoc, the Protocol Buffers compiler. Below are the steps and requirements to compile the .proto files.

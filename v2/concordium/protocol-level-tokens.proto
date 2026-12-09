@@ -23,7 +23,9 @@ option csharp_namespace = "Concordium.Grpc.V2.Plt";
 
 import "v2/concordium/kernel.proto";
 
-// A CBOR encoded bytestring
+// A CBOR-encoded byte string. The enclosing field determines the payload format.
+//
+// CBOR schema: protocol-level-tokens.cddl
 message Cbor {
   // A CBOR encoded byte string.
   bytes value = 1;
@@ -35,6 +37,17 @@ message TokenId {
   // entire concordium blockchain. The token id must be between 1 and 128 bytes long and consist of
   // only a-z, A-Z, 0-9, `.`, `%` and `-`.
   string value = 1;
+}
+
+// Lock ID: a trio of numbers that together uniquely identify a lock.
+message LockId {
+  // The account index of the account that created the lock.
+  uint64 account_index = 1;
+  // The sequence number of the transaction that created the lock.
+  uint64 sequence_number = 2;
+  // The 0-based creation order of the lock within the transaction that
+  // created it.
+  uint64 creation_order = 3;
 }
 
 // A token module reference. This is always 32 bytes long.
@@ -59,6 +72,8 @@ message TokenState {
   // The total available token supply.
   TokenAmount total_supply = 4;
   // Token module specific state, such as token name, feature flags, meta data.
+  //
+  // CBOR schema: protocol-level-tokens.cddl/token-module-state
   Cbor module_state = 5;
 }
 
@@ -69,6 +84,8 @@ message TokenAccountState {
   reserved 2, 3;
   // Token module specific account state, such as whether the account is on
   // the allow or deny list.
+  //
+  // CBOR schema: protocol-level-tokens.cddl/token-module-account-state
   optional Cbor module_state = 4;
 }
 
@@ -77,7 +94,9 @@ message TokenAccountState {
 message TokenModuleEvent {
   // The type of the event.
   string type = 1;
-  // The CBOR encoded event details.
+  // The CBOR encoded event details. The `type` field selects the payload format.
+  //
+  // CBOR schema: protocol-level-tokens.cddl/token-module-event-details
   Cbor details = 2;
 }
 
@@ -115,7 +134,7 @@ message TokenSupplyUpdateEvent {
   TokenAmount amount = 2;
 }
 
-// Token event originating from token transactions.
+// A token event originating from a token update transaction.
 message TokenEvent {
   // The Token ID.
   TokenId token_id = 1;
@@ -136,10 +155,83 @@ message TokenEvent {
   }
 }
 
-// Token events originating from token transactions.
+// A lock event originating from a token update transaction.
+message LockEvent {
+  // The type of the event.
+  //
+  // This field might be extended in future versions of the API.
+  oneof event {
+    // An event emitted when a lock is created.
+    LockCreateEvent lock_create_event = 1;
+    // An event emitted when a lock is destroyed.
+    LockDestroyEvent lock_destroy_event = 2;
+    // An amount moved from a locked balance to an available balance.
+    UnlockAmountEvent unlock_amount_event = 3;
+    // An amount moved from an available balance to a locked balance.
+    LockAmountEvent lock_amount_event = 4;
+  }
+}
+
+// An event originating from a token update transaction.
+message OperationEvent {
+  // The type of the event.
+  //
+  // This field might be extended in future versions of the API.
+  oneof event {
+    TokenEvent token_event = 1;
+    LockEvent lock_event = 2;
+  }
+}
+
+// Events originating from token transactions.
 message TokenEffect {
-  // Events emitted by the token.
-  repeated TokenEvent events = 1;
+  // Token events emitted by the token transaction. This list is retained for
+  // backwards compatibility and duplicates the token events in `events`.
+  repeated TokenEvent token_events = 1;
+  // Any event emitted by the token transaction.
+  repeated OperationEvent events = 2;
+}
+
+// A new lock was created.
+message LockCreateEvent {
+  // The Lock ID of the newly-created lock.
+  LockId lock_id = 1;
+  // The CBOR-encoded configuration of the lock.
+  //
+  // CBOR schema: protocol-level-tokens.cddl/lock-config
+  Cbor lock_config = 2;
+}
+
+// A lock was destroyed.
+// Before this event can occur, the balance controlled by the lock
+// must be zero.
+message LockDestroyEvent {
+  // The Lock ID of the destroyed lock.
+  LockId lock_id = 1;
+}
+
+// An amount of tokens moved from a locked balance to an available balance.
+message UnlockAmountEvent {
+  // The holder whose balance was unlocked.
+  TokenHolder token_holder = 1;
+  // The lock that controlled the amount.
+  LockId lock_id = 2;
+  // The token being unlocked.
+  TokenId token_id = 3;
+  // The amount unlocked.
+  TokenAmount amount = 4;
+}
+
+// An amount of tokens moved from an available balance to a locked balance.
+message LockAmountEvent {
+  // The holder whose balance was locked.
+  TokenHolder token_holder = 1;
+  // The lock that now controls the amount.
+  LockId lock_id = 2;
+  // The token being locked.
+  TokenId token_id = 3;
+  // The amount locked.
+  TokenAmount amount = 4;
 }
 
 // Details provided by the token module in the event of rejecting a transaction.
@@ -148,7 +240,9 @@ message TokenModuleRejectReason {
   TokenId token_id = 1;
   // The type of the reject reason.
   string type = 2;
-  // (Optional) CBOR-encoded details.
+  // (Optional) CBOR-encoded details. The `type` field selects the payload format.
+  //
+  // CBOR schema: protocol-level-tokens.cddl/token-module-reject-details
   optional Cbor details = 3;
 }
 
@@ -164,6 +258,8 @@ message CreatePLT {
   // This can be at most 255.
   uint32 decimals = 4;
   // The initialization parameters of the token, encoded in CBOR.
+  //
+  // CBOR schema: protocol-level-tokens.cddl/token-initialization-parameters
   Cbor initialization_parameters = 5;
 }
 
@@ -173,4 +269,15 @@ message TokenCreationDetails {
   CreatePLT create_plt = 1;
   // The events generated by the token module during the creation of the token.
   repeated TokenEvent events = 2;
+}
+
+// The authorizations for a token. The actual authorizations are found in the CBOR encoded
+// `details`.
+message TokenAuthorizations {
+  // The canonical token identifier.
+  TokenId token_id = 1;
+  // The CBOR encoded authorizations for the token represented by the `token_id`.
+  //
+  // CBOR schema: protocol-level-tokens.cddl/token-authorizations
+  Cbor details = 2;
 }

@@ -2,7 +2,16 @@
 
 ## Unreleased changes
 
+- Add P11 `token_parameters` authorization, optional `max_lock_duration` chain parameter, `max_lock_duration_update` update payload, pending update effect, update type, and next update sequence number fields.
+- Add the P11 `lock_duration_too_long` reject reason for PLT lock creation beyond `max_lock_duration`.
 - Extend `ProtocolVersion` enum with a protocol version 11 variant `PROTOCOL_VERSION_11`.
+- Extend `Service` with a new RPC `GetTokenAuthorizations` to enable querying token authorizations for a
+  given token.
+- Support for PLT locks:
+  - `GetLockInfo` and `GetLockList` queries.
+  - `GetLocksByGrantAccount` query accepting a block selector and account identifier, streaming lock IDs and CBOR-encoded configurations for locks whose grants include the account.
+  - Extend `TokenEffect` with token and lock outcomes of Token Update transactions while retaining the existing token event list.
+  - `RejectReason` extended with new reject reasons that may arise from lock operations.
 
 ## Node 10.0 API
 
